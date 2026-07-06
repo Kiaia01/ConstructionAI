@@ -1,0 +1,16 @@
+{
+  "app_name": "Construction AI POC",
+  "default_company_id": "default-company",
+  "default_company_name": "Default Company",
+  "storage": {
+    "permanent_page_images": false,
+    "page_render_dpi": 140,
+    "embedded_text_timeout_seconds": 1.0
+  },
+  "openai": {
+    "vision_model": "gpt-4.1"
+  },
+  "ocr": {
+    "provider": "none"
+  }
+}

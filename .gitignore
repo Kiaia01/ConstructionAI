@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+temp/
+uploads/
+.DS_Store
+.vscode/
+data/database/
+data/companies/*
+!data/companies/.gitkeep
+reports/*
+!reports/.gitkeep
+archive/*
+!archive/.gitkeep
