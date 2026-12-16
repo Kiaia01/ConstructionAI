@@ -31,3 +31,12 @@ This package was subsequently validated in a disposable local Supabase environme
 - Expanded project/account/contact/employee and picklist CRM regressions, awarded work on an existing project, baseline immutability, and duplicate award rejection.
 - Added a local integration harness for concurrent awards, concurrent owner removals, and Storage API authorization.
 - Clean local run: all 5 pgTAP files passed serially (73 assertions); all 13 local integration checks passed. No hosted project or application code was touched.
+
+## Phase 1F centralized document management
+
+- Added `004_document_management_foundation.sql` as an additive continuation of the validated candidate schema. It introduces immutable file versions, current-version compatibility pointers, typed shared associations, access restrictions, exact-version processing/extraction provenance, retention holds, external source references, and organization-attributed usage events.
+- Enforced shared-by-default tenant reads, layered category/document restrictions, role-gated changes, assigned-record upload intents, trusted upload completion, immutable Storage keys, and original-source retention.
+- Added explicit purge eligibility checks for business/audit/provenance holds and expired temporary processing artifacts. Cleanup scheduling and application flows remain deferred.
+- Updated the Phase 1C/1E document fixtures for version-keyed Storage objects and retained compatibility for the Phase 1E path predicate signature.
+- Added `phase1f_document_management_test.sql` and upgraded the local HTTP harness to exercise verified completion and original-file delete denial.
+- Validation runs against an isolated local stack only: all six pgTAP files passed (126 assertions), and all 14 local integration checks passed. Details are recorded in `PHASE1F_CHECKPOINT.md`.

@@ -79,8 +79,8 @@ def main():
         if "=" in line:
             k, _, v = line.partition("=")
             values[k] = v.strip().strip('"')
-    api, anon, secret = values["API_URL"], values["ANON_KEY"], values["JWT_SECRET"]
-    containers = run(["docker", "ps", "--filter", "name=supabase_db_construction-ai-phase1c", "--format", "{{.Names}}"])
+    api, anon, service_key, secret = values["API_URL"], values["ANON_KEY"], values["SERVICE_ROLE_KEY"], values["JWT_SECRET"]
+    containers = run(["docker", "ps", "--filter", f"name=supabase_db_{Path(scratch).name}", "--format", "{{.Names}}"])
     container = containers.stdout.splitlines()[0] if containers.stdout.strip() else ""
     require(bool(container), "scratch local database container is running")
 
@@ -92,10 +92,20 @@ def main():
 
     owner1, owner2 = "91000000-0000-4000-8000-000000000001", "92000000-0000-4000-8000-000000000002"
     token1, token2 = jwt(owner1, secret), jwt(owner2, secret)
-    key = "91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000030/api-document.pdf"
+    key = "91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000031/content"
     path = "/storage/v1/object/private-documents/" + urllib.parse.quote(key, safe="/")
     status_code, _, _ = request("POST", api + path, anon, token1, b"phase1e storage authorization", "application/pdf")
     require(status_code in (200, 201), "authorized owner uploads linked document through Storage API")
+
+    completion = {
+        "p_org": "91000000-0000-4000-8000-000000000001",
+        "p_version": "91000000-0000-4000-8000-000000000031",
+        "p_actor": owner1,
+        "p_verified_sha256": "e7c25113633a418b9d12b550da64f708af8581259578459657018062290c1dfa",
+    }
+    code, data, _ = request("POST", api + "/rest/v1/rpc/complete_document_version", service_key,
+                            service_key, completion)
+    require(code == 200 and data.strip() == b"true", "trusted upload completion activates only a verified original version")
 
     sign_path = "/storage/v1/object/sign/private-documents/" + urllib.parse.quote(key, safe="/")
     code, data, _ = request("POST", api + sign_path, anon, token1, {"expiresIn": 120})
@@ -114,7 +124,9 @@ def main():
     delete_code, _, _ = request("DELETE", api + path, anon, token2)
     require(delete_code in (400, 401, 403, 404), "another organization cannot delete the document")
     delete_code, _, _ = request("DELETE", api + path, anon, token1)
-    require(delete_code in (200, 204), "authorized owner deletes linked document through Storage API")
+    code, payload, _ = request("GET", signed_url, anon)
+    require(code == 200 and payload == b"phase1e storage authorization",
+            "original source remains available after an authorized user requests deletion")
 
     award_sql = "BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claim.sub='" + owner1 + "'; SELECT public.award_proposal('91000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000050',NULL,'RACE-P1','Race Project'); SELECT pg_sleep(1.5); COMMIT;"
     award2_sql = award_sql.replace("; SELECT pg_sleep(1.5);", ";")

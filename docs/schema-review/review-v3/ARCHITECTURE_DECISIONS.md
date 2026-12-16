@@ -7,3 +7,6 @@
 - Projects preserve employee and contact links, supplier/account relationships, aliases, approvals and tenant-scoped ownership.
 - Application navigation should use **Accounts** as the main category, with Customers, Suppliers and Subcontractors as filtered views. The current application remains unchanged until the database passes isolated testing, then should be reconnected incrementally.
 - Proposals, estimates, awards, source transactions, expenses, and blueprint extraction records remain as described in the Phase 1C schema. Organizations stay separate from Accounts.
+- Document access defaults to active members of the same organization. Managers and above may restrict a document or category; both restrictions must grant access when both apply. Project assignment is not required for ordinary reads.
+- Source bytes are immutable and original upload/import versions are retained. Non-original cleanup requires explicit eligibility and no business, audit, legal, or retained-analysis hold. Temporary generated artifacts carry an expiry timestamp and become cleanup-eligible after expiry; the cleanup worker is deferred.
+- Document links record shared CRM and business associations. Processing runs, extractions, signed proposal snapshots, external provenance and usage are tied to exact document versions where applicable.

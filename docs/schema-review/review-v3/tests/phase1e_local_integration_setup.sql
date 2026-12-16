@@ -23,11 +23,22 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.proposals(id,org_id,proposal_number,title,customer_account_id,site_address,scope_summary,status_code)
  VALUES('91000000-0000-4000-8000-000000000020','91000000-0000-4000-8000-000000000001','API-1','Storage and award','91000000-0000-4000-8000-000000000010','Site','Scope','submitted')
 ON CONFLICT(id) DO NOTHING;
-INSERT INTO public.documents(id,org_id,storage_key,document_type_code,uploaded_by) VALUES
- ('91000000-0000-4000-8000-000000000030','91000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000030/api-document.pdf','plan','91000000-0000-4000-8000-000000000001')
+INSERT INTO public.documents(id,org_id,storage_bucket,storage_key,original_filename,mime_type,size_bytes,sha256,
+ document_type_code,source_code,uploaded_by,title,lifecycle_status,access_mode) VALUES
+ ('91000000-0000-4000-8000-000000000030','91000000-0000-4000-8000-000000000001','private-documents',
+  '91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000031/content',
+  'api-document.pdf','application/pdf',29,'e7c25113633a418b9d12b550da64f708af8581259578459657018062290c1dfa',
+  'plan','upload','91000000-0000-4000-8000-000000000001','API document','pending_upload','inherit')
 ON CONFLICT(id) DO NOTHING;
-INSERT INTO public.document_links(org_id,document_id,proposal_id,purpose_code)
- VALUES('91000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000030','91000000-0000-4000-8000-000000000020','supporting')
+INSERT INTO public.document_versions(id,org_id,document_id,version_number,storage_bucket,storage_key,original_filename,mime_type,
+ size_bytes,sha256,source_kind,is_original_source,status,uploaded_by)
+VALUES('91000000-0000-4000-8000-000000000031','91000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000030',1,
+ 'private-documents','91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000031/content',
+ 'api-document.pdf','application/pdf',29,'e7c25113633a418b9d12b550da64f708af8581259578459657018062290c1dfa',
+ 'upload',true,'pending_upload','91000000-0000-4000-8000-000000000001')
+ON CONFLICT(id) DO NOTHING;
+INSERT INTO public.document_links(org_id,document_id,proposal_id,document_version_id,purpose_code)
+ VALUES('91000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000030','91000000-0000-4000-8000-000000000020','91000000-0000-4000-8000-000000000031','supporting')
 ON CONFLICT DO NOTHING;
 INSERT INTO public.estimates(id,org_id,proposal_id,estimate_name,status,total_internal_cost) VALUES
  ('91000000-0000-4000-8000-000000000040','91000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000020','Concurrency estimate','draft',25)

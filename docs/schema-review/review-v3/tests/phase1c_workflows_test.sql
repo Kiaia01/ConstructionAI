@@ -32,9 +32,12 @@ INSERT INTO public.projects(org_id,project_number,name,customer_account_id,statu
 INSERT INTO public.projects(org_id,project_number,name,customer_account_id,status_code) VALUES('aaaaaaaa-0000-4000-8000-000000000001','P-OTHER','Other customer project','cccccccc-0000-4000-8000-000000000003','planned');
 INSERT INTO public.proposals(org_id,proposal_number,title,customer_account_id,primary_contact_id,site_address,scope_summary,owner_employee_id)
 VALUES('aaaaaaaa-0000-4000-8000-000000000001','B-1','Bid A','cccccccc-0000-4000-8000-000000000001','dddddddd-0000-4000-8000-000000000001','Site','Scope','eeeeeeee-0000-4000-8000-000000000001');
-INSERT INTO public.documents(id,org_id,storage_key,document_type_code,uploaded_by) VALUES('aaaaaaaa-1000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/drawing.pdf','plan','10000000-0000-4000-8000-000000000001');
-INSERT INTO public.document_links(org_id,document_id,proposal_id,purpose_code) SELECT org_id,id,(SELECT id FROM public.proposals WHERE proposal_number='B-1'),'supporting' FROM public.documents WHERE id='aaaaaaaa-1000-4000-8000-000000000001';
-INSERT INTO storage.objects(bucket_id,name) VALUES('private-documents','aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/drawing.pdf');
+INSERT INTO public.documents(id,org_id,storage_key,document_type_code,uploaded_by) VALUES('aaaaaaaa-1000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/content','plan','10000000-0000-4000-8000-000000000001');
+INSERT INTO public.document_versions(id,org_id,document_id,version_number,storage_key,original_filename,mime_type,size_bytes,source_kind,is_original_source,status,uploaded_by,available_at)
+VALUES('aaaaaaaa-1000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-1000-4000-8000-000000000001',1,'aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/content','drawing.pdf','application/pdf',20,'upload',true,'available','10000000-0000-4000-8000-000000000001',now());
+UPDATE public.documents SET current_version_id=id WHERE id='aaaaaaaa-1000-4000-8000-000000000001';
+INSERT INTO public.document_links(org_id,document_id,proposal_id,document_version_id,purpose_code) SELECT org_id,id,(SELECT id FROM public.proposals WHERE proposal_number='B-1'),id,'supporting' FROM public.documents WHERE id='aaaaaaaa-1000-4000-8000-000000000001';
+INSERT INTO storage.objects(bucket_id,name) VALUES('private-documents','aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/content');
 INSERT INTO public.estimates(id,org_id,proposal_id,estimate_name,status,total_internal_cost) VALUES('ffffffff-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001',(SELECT id FROM public.proposals WHERE proposal_number='B-1'),'Base','review',10);
 INSERT INTO public.estimate_lines(org_id,estimate_id,line_number,line_type_code,description,purchase_quantity,unit_code,unit_cost)
 VALUES('aaaaaaaa-0000-4000-8000-000000000001','ffffffff-0000-4000-8000-000000000001',1,'material','Lumber',2,'ea',5);
@@ -45,7 +48,7 @@ SELECT throws_ok($$INSERT INTO public.projects(org_id,project_number,name,custom
 SELECT throws_ok($$INSERT INTO public.supplier_accounts(org_id,supplier_id,account_label) VALUES('aaaaaaaa-0000-4000-8000-000000000001','cccccccc-0000-4000-8000-000000000001','wrong role')$$,'23514',NULL,'customer cannot be supplier account');
 SELECT throws_ok($$INSERT INTO public.proposals(org_id,proposal_number,title,customer_account_id,project_id) VALUES('aaaaaaaa-0000-4000-8000-000000000001','BAD','Direct link','cccccccc-0000-4000-8000-000000000001',(SELECT id FROM public.projects WHERE project_number='P-1'))$$,'42501',NULL,'proposal-project associations are protected and require award workflow');
 SELECT throws_ok($$SELECT public.set_membership('aaaaaaaa-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',NULL,'admin','active')$$,'42501',NULL,'authenticated users cannot edit membership roles');
-SELECT is((SELECT count(*)::int FROM storage.objects WHERE name='aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/drawing.pdf'),1,'linked document visible to authorized tenant');
+SELECT is((SELECT count(*)::int FROM storage.objects WHERE name='aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/content'),1,'linked document visible to authorized tenant');
 SELECT lives_ok($$SELECT private.can_access_document_path('malformed-path',false)$$,'invalid storage path is handled safely');
 SELECT lives_ok($$SELECT public.approve_estimate('aaaaaaaa-0000-4000-8000-000000000001','ffffffff-0000-4000-8000-000000000001')$$,'owner can approve estimate');
 RESET ROLE;
@@ -55,7 +58,7 @@ INSERT INTO public.proposal_versions(org_id,proposal_id,version,estimate_id,stat
 SELECT org_id,id,1,'ffffffff-0000-4000-8000-000000000001','issued',20,10 FROM public.proposals WHERE proposal_number='B-1';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
-SELECT is((SELECT count(*)::int FROM storage.objects WHERE name='aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/drawing.pdf'),0,'other tenant cannot read linked document');
+SELECT is((SELECT count(*)::int FROM storage.objects WHERE name='aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000001/content'),0,'other tenant cannot read linked document');
 SELECT throws_ok($$SELECT public.award_proposal('aaaaaaaa-0000-4000-8000-000000000001',(SELECT id FROM public.proposal_versions WHERE version=1),NULL,'P-X','Denied')$$,'42501',NULL,'other tenant owner cannot award');
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 SELECT throws_ok($$SELECT public.award_proposal('aaaaaaaa-0000-4000-8000-000000000001',(SELECT id FROM public.proposal_versions WHERE version=1),(SELECT id FROM public.projects WHERE project_number='P-OTHER'),NULL,NULL)$$,'23514',NULL,'award rejects existing project for different customer');
@@ -69,8 +72,11 @@ RESET ROLE;
 INSERT INTO public.proposals(org_id,proposal_number,title,customer_account_id,primary_contact_id,site_address,scope_summary,owner_employee_id) VALUES('aaaaaaaa-0000-4000-8000-000000000001','B-2','Additional scope','cccccccc-0000-4000-8000-000000000001','dddddddd-0000-4000-8000-000000000001','Site','Added scope','eeeeeeee-0000-4000-8000-000000000001');
 INSERT INTO public.estimates(id,org_id,proposal_id,estimate_name,status) SELECT 'ffffffff-0000-4000-8000-000000000002',org_id,id,'Additional','review' FROM public.proposals WHERE proposal_number='B-2';
 INSERT INTO public.estimate_lines(org_id,estimate_id,line_number,line_type_code,description,purchase_quantity,unit_code,unit_cost) VALUES('aaaaaaaa-0000-4000-8000-000000000001','ffffffff-0000-4000-8000-000000000002',1,'material','Added lumber',1,'ea',7);
-INSERT INTO public.documents(id,org_id,storage_key,document_type_code,uploaded_by) VALUES('aaaaaaaa-1000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000002/proposal-b2.pdf','proposal','10000000-0000-4000-8000-000000000001');
-INSERT INTO public.document_links(org_id,document_id,proposal_id,purpose_code) SELECT org_id,id,(SELECT id FROM public.proposals WHERE proposal_number='B-2'),'customer_proposal' FROM public.documents WHERE id='aaaaaaaa-1000-4000-8000-000000000002';
+INSERT INTO public.documents(id,org_id,storage_key,document_type_code,uploaded_by) VALUES('aaaaaaaa-1000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000002/content','proposal','10000000-0000-4000-8000-000000000001');
+INSERT INTO public.document_versions(id,org_id,document_id,version_number,storage_key,original_filename,mime_type,size_bytes,source_kind,is_original_source,status,uploaded_by,available_at)
+VALUES('aaaaaaaa-1000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-1000-4000-8000-000000000002',1,'aaaaaaaa-0000-4000-8000-000000000001/aaaaaaaa-1000-4000-8000-000000000002/content','proposal-b2.pdf','application/pdf',20,'upload',true,'available','10000000-0000-4000-8000-000000000001',now());
+UPDATE public.documents SET current_version_id=id WHERE id='aaaaaaaa-1000-4000-8000-000000000002';
+INSERT INTO public.document_links(org_id,document_id,proposal_id,document_version_id,purpose_code) SELECT org_id,id,(SELECT id FROM public.proposals WHERE proposal_number='B-2'),id,'customer_proposal' FROM public.documents WHERE id='aaaaaaaa-1000-4000-8000-000000000002';
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.approve_estimate('aaaaaaaa-0000-4000-8000-000000000001','ffffffff-0000-4000-8000-000000000002')$$,'additional work estimate can be approved');
 SELECT lives_ok($$SELECT public.issue_proposal_version('aaaaaaaa-0000-4000-8000-000000000001',(SELECT id FROM public.proposals WHERE proposal_number='B-2'),'ffffffff-0000-4000-8000-000000000002','aaaaaaaa-1000-4000-8000-000000000002',1,12,0,0)$$,'additional proposal revision can be issued');
