@@ -27,8 +27,9 @@ It coordinates:
 2. PDF preflight
 3. Window schedule extraction
 4. Plan window reference extraction
-5. Validation findings
-6. Report generation
+5. Vision analysis for rendered plan/elevation pages when visual interpretation is needed
+6. Location review and validation findings
+7. Report generation
 
 ## Extraction Priority
 
@@ -39,6 +40,8 @@ Priority order:
 1. Extract embedded PDF text when available.
 2. Use OpenAI Vision for floor plans, elevations, symbols, and visual relationships.
 3. If no embedded text is available, use a pluggable OCR provider for scanned pages only when searchable text or metadata is required.
+
+Vision providers are isolated behind `VisionAnalysisProvider` so visual extraction can improve without changing the window validation business logic. OpenAI is the active local MVP implementation through `OpenAIVisionService`.
 
 OCR providers are isolated behind `OCRProvider` so implementations can be swapped without changing business logic.
 

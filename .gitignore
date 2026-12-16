@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -9,6 +11,15 @@ uploads/
 .DS_Store
 .vscode/
 data/database/
+supabase/.temp/
+supabase/.branches/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+*.bak
+*.sql.gz
 data/companies/*
 !data/companies/.gitkeep
 reports/*

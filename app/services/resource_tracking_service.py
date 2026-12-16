@@ -25,9 +25,13 @@ class ResourceTrackingService:
 
         providers = ["Embedded PDF Text", "Local File Storage"]
         if ai_pages:
-            providers.append("OpenAI")
+            providers.append("OpenAI Vision")
         if ocr_pages:
             providers.append("Configured DocumentProcessingProvider")
+
+        confidence_score = 0.5
+        if page_records:
+            confidence_score = 0.7 if ai_pages == 0 else 0.65
 
         return ResourceUsageEstimate(
             ai_requests=ai_pages,
@@ -44,7 +48,7 @@ class ResourceTrackingService:
             processing_time_seconds=round(processing_time_seconds, 3),
             memory_usage_mb=0.0,
             cpu_usage_units=float(len(page_records) + images_generated),
-            confidence_score=0.5,
+            confidence_score=confidence_score,
             providers_used=providers,
         )
 

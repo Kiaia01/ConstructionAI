@@ -5,6 +5,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
@@ -43,6 +45,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    load_dotenv(ROOT_DIR / ".env")
     defaults_path = ROOT_DIR / "config" / "defaults.json"
     defaults = json.loads(defaults_path.read_text(encoding="utf-8"))
     storage = defaults["storage"]

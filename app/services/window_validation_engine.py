@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 from app.models.window import WindowPlanReference, WindowScheduleEntry, WindowValidationFinding
 
@@ -16,6 +16,9 @@ class WindowValidationEngine:
         findings: list[WindowValidationFinding] = []
         schedule_by_mark = {entry.mark: entry for entry in schedule_entries}
         plan_counts = Counter(reference.mark for reference in plan_references)
+        references_by_mark: dict[str, list[WindowPlanReference]] = defaultdict(list)
+        for reference in plan_references:
+            references_by_mark[reference.mark].append(reference)
 
         for mark, plan_quantity in sorted(plan_counts.items()):
             if mark not in schedule_by_mark:
@@ -27,6 +30,7 @@ class WindowValidationEngine:
                         severity="high",
                         confidence=0.7,
                         plan_quantity=plan_quantity,
+                        evidence=self._reference_evidence(references_by_mark[mark]),
                     )
                 )
 
@@ -42,6 +46,7 @@ class WindowValidationEngine:
                         confidence=0.65,
                         schedule_quantity=entry.quantity,
                         plan_quantity=0,
+                        evidence=[f"Schedule page {entry.source_page}" if entry.source_page else "Window Schedule"],
                     )
                 )
             elif entry.quantity is not None and entry.quantity != plan_quantity:
@@ -54,7 +59,39 @@ class WindowValidationEngine:
                         confidence=0.75,
                         schedule_quantity=entry.quantity,
                         plan_quantity=plan_quantity,
+                        evidence=self._reference_evidence(references_by_mark[mark]),
+                    )
+                )
+
+        for reference in plan_references:
+            if reference.needs_review or (0.0 < reference.confidence < 0.6):
+                findings.append(
+                    WindowValidationFinding(
+                        finding_type="low_confidence_plan_reference",
+                        mark=reference.mark,
+                        message=(
+                            f"{reference.mark} on page {reference.page_number} needs review"
+                            + (f": {reference.review_reason}" if reference.review_reason else ".")
+                        ),
+                        severity="review",
+                        confidence=reference.confidence,
+                        plan_quantity=plan_counts.get(reference.mark, 0),
+                        evidence=reference.evidence or [f"Page {reference.page_number}"],
                     )
                 )
 
         return findings
+
+    @staticmethod
+    def _reference_evidence(references: list[WindowPlanReference]) -> list[str]:
+        evidence: list[str] = []
+        for reference in references:
+            page = f"Page {reference.page_number}"
+            context = reference.room_hint or reference.location_hint
+            source = reference.source.replace("_", " ")
+            if context:
+                evidence.append(f"{page}: {reference.mark} near {context} ({source})")
+            else:
+                evidence.append(f"{page}: {reference.mark} ({source})")
+            evidence.extend(reference.evidence)
+        return evidence[:8]

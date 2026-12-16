@@ -28,8 +28,16 @@ class WindowPlanReference:
     mark: str
     page_number: int
     room_hint: str = ""
+    location_hint: str = ""
+    reference_type: str = "window_mark"
+    x: float | None = None
+    y: float | None = None
+    nearest_rooms: list[str] = field(default_factory=list)
     source: str = "unknown"
     confidence: float = 0.0
+    evidence: list[str] = field(default_factory=list)
+    needs_review: bool = False
+    review_reason: str = ""
 
 
 @dataclass(frozen=True)

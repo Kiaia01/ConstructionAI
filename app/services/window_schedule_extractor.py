@@ -1,15 +1,10 @@
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
 import pdfplumber
 
 from app.models.core import Document, PageRecord
 from app.models.window import WindowScheduleEntry
-
-
-WINDOW_MARK = re.compile(r"\b[A-Z]?\d?[A-Z]-?\d+\b|\b[A-Z]\d+\b")
+from app.services.window_mark_utils import normalize_window_mark
 
 
 class WindowScheduleExtractor:
@@ -71,10 +66,10 @@ class WindowScheduleExtractor:
     def _find_mark(self, row: dict[str, str], values: list[str]) -> str:
         for key in ["mark", "tag", "type", "number"]:
             if row.get(key):
-                return row[key].upper().replace(" ", "")
+                return normalize_window_mark(row[key])
         for value in values:
-            cleaned = value.upper().replace(" ", "")
-            if re.fullmatch(r"[A-Z]\d+|[A-Z]\d-\d+|[A-Z]\d+", cleaned):
+            cleaned = normalize_window_mark(value)
+            if cleaned.startswith("W"):
                 return cleaned
         return ""
 

@@ -19,7 +19,7 @@ class ProviderRegistry:
     def _default_providers() -> list[ProviderRegistration]:
         return [
             ProviderRegistration("Embedded PDF Text", "Document Processing", "Machine-readable PDF text", "Pages", "Active"),
-            ProviderRegistration("OpenAI", "AI Vision & Reasoning", "Image analysis and drawing interpretation", "Images / Tokens", "Active"),
+            ProviderRegistration("OpenAI", "Vision Analysis Provider", "Image analysis and drawing interpretation", "Images / Tokens", "Active"),
             ProviderRegistration("Azure Document Intelligence", "Document Processing", "Scanned document processing", "Pages", "Optional"),
             ProviderRegistration("Amazon Textract", "Document Processing", "Scanned document processing", "Pages", "Optional"),
             ProviderRegistration("Google Document AI", "Document Processing", "Scanned document processing", "Pages", "Future"),

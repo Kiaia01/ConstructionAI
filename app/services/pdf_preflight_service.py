@@ -75,8 +75,6 @@ class PdfPreflightService:
             )
 
         self.write_manifest(work_dir / "page_manifest.json", page_records)
-        if not self.settings.storage.permanent_page_images:
-            self.delete_temporary_images(page_records)
         return page_records
 
     def render_page(self, pdf_path: Path, page_number: int, image_dir: Path) -> Path | None:
