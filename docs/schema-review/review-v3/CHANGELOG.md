@@ -40,3 +40,11 @@ This package was subsequently validated in a disposable local Supabase environme
 - Updated the Phase 1C/1E document fixtures for version-keyed Storage objects and retained compatibility for the Phase 1E path predicate signature.
 - Added `phase1f_document_management_test.sql` and upgraded the local HTTP harness to exercise verified completion and original-file delete denial.
 - Validation runs against an isolated local stack only: all six pgTAP files passed (126 assertions), and all 14 local integration checks passed. Details are recorded in `PHASE1F_CHECKPOINT.md`.
+
+## Phase 1G record-label foundation and reconciliation
+
+- Added candidate-only migration `005_organization_entity_labels.sql`; it follows 001–004 and does not alter the active Supabase migration chain.
+- Added a protected global identifier/customizability allowlist and tenant-owned overrides with owner/admin-only writes, forced RLS, fixed-key and label validation, and trusted audit capture. Only overrides are stored per organization.
+- Added `app/entity_labels.py` as the centralized defaults registry, including `activity:note`; no CRM screens or existing services consume it yet. No Activity, Task or Notes tables were added.
+- Added behavioral pgTAP and Python unit coverage and documented active CRM-to-candidate mappings, role/owner decisions, rehearsal order and rollback strategy in `ARCHITECTURE_RECONCILIATION.md`.
+- Clean isolated local run applied 001–005; all seven pgTAP files passed (**157 assertions**), all 14 existing Storage/concurrency integration checks passed, and all 13 label-registry unit tests passed. The scratch stack was stopped. No hosted project or active CRM migration was touched.
